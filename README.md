@@ -113,6 +113,8 @@ With no options they read `./usage/PowderSprings.txt` and save to `./usage/Plaqu
 | `--venv PATH` | The virtual environment folder itself, e.g. `~/Projects/venv_home/plaque-env` |
 | `--venv-dir DIR` | Parent folder that contains `plaque-env` (default: the active environment, otherwise `~`) |
 | `--stake "NAME"` (or `-s`) | Add NAME as a line under every unit |
+| `--3mf FILE` | Also pack all the plaques into one OrcaSlicer project, 2 per plate, with the filament changes set (see section 6) |
+| `--settings-from PROJECT.3mf` | With `--3mf`: reuse the printer/process/filament settings from a project you saved in Orca |
 | `-- …` | Anything after `--` is passed to `build_sign.py` for every plaque |
 | `--help` (or `-h`) | Show usage |
 
@@ -211,6 +213,75 @@ In bash, use `stake="Riverside Stake"` and `--text "$unit|$stake"` in the loop a
 - **Mounting holes:** two 4.5 mm holes with 9 mm countersinks in the top corners, for #6 or M4 flat-head screws. Print face-up as exported.
 - **Materials:** ASA for the base and black, with ASA or ABS for the highlight colour, all bond well together. Don't mix PLA or PETG with ASA/ABS on the same plaque.
 
+## 6. OrcaSlicer project with the filament changes set (3MF)
+
+`make_3mf.py` packs plaque STLs into one OrcaSlicer project file: two plaques per plate, a prime tower beside them, and the two filament changes already placed on every plate. Open it, check the plates, and slice all.
+
+### From the stake script
+
+```fish
+fish build_stake.fish --venv ~/Projects/venv_home/plaque-env \
+    --dest ./usage/Plaques/PowderSprings --3mf ./usage/Plaques/PowderSprings.3mf
+```
+
+The plaques go onto plates in the order of your unit list.
+
+### On its own
+
+```fish
+python make_3mf.py --from-dir ./usage/Plaques/PowderSprings --out ./usage/Plaques/PowderSprings.3mf
+python make_3mf.py --out two.3mf "Riverside 1st Ward.stl" "Oak Hill Ward.stl"
+```
+
+### What's in the project
+
+| Setting | Value |
+|---|---|
+| Printer | Qidi Q1 Pro 0.4 nozzle, saved in the project as **"Qidi Q1 Pro 0.4 nozzle - manual swap"** |
+| Process | 0.20mm Standard @Qidi Q1 Pro |
+| Filaments | 1 White ABS, 2 Black ABS, 3 Gold ABS (Generic ABS @Qidi Q1 Pro profile) |
+| Change to filament 2 | at **3.2 mm**, the first layer above the base |
+| Change to filament 3 | at **3.8 mm**, the first layer above the black |
+| At each change | the printer runs `PAUSE`; swap the spool from the printer screen, then resume. It purges into the prime tower and carries on. |
+| Brim | 3 mm outer brim on each plaque (the brims of the two plaques on a plate touch; snap them apart after printing) |
+| Layout | two plaques stacked on the left, prime tower on the right, clear of the Q1 Pro's excluded strip at the back |
+
+The printer copy only changes two settings from Orca's Q1 Pro profile: **Manual filament change** is on, and the **Change filament G-code** is `PAUSE`. With manual filament change on, Orca writes the tool numbers as comments, so the Q1 Pro never sees a `T1`/`T2` command it doesn't understand.
+
+### Options
+
+| Option | What it does |
+|---|---|
+| `--out FILE` | Where to save the .3mf (required) |
+| `--from-dir DIR` | Use every .stl in DIR, sorted by name |
+| `--per-plate N` | Plaques per plate (default 2) |
+| `--change-gcode "M600"` | G-code at each filament change (default `PAUSE`; use `M600` if your printer has an M600 macro) |
+| `--brim MM` | Brim width (default 3; `0` for no brim) |
+| `--tower X,Y` | Prime tower position on every plate (default `206.4,159.6`, right of the plaques) |
+| `--settings-from PROJECT.3mf` | Copy all settings (your printer preset, process, filaments and colours) from a project you saved in Orca. Only the plate count and tower position change. |
+| `--colors "#FFFFFF,#1A1A1A,#D4AF37"` | Preview colours for filaments 1–3 |
+| `--filament-names "White ABS,Black ABS,Gold ABS"` | Labels for filaments 1–3 |
+| `--base-top 3.0` / `--black-top 3.6` / `--layer 0.2` | Heights the changes are worked out from; only change these if you change the plaque's layer heights |
+
+### First time you open it
+
+- If Orca asks whether to load the project's settings, choose to **load them**; the plates and filament changes come with the settings.
+- In the Preview tab after slicing, the layer slider shows the two filament-change markers on each plate.
+- If you switch to your own printer preset after opening, Orca moves the prime tower back to its default spot (X 165, Y 200), which overlaps the top plaque. Either move it on each plate, or save the project once with your preset and build later stakes with `--settings-from` so the project opens with your preset and the tower already in place.
+
+### Reusing your own Orca setup
+
+Set up one project the way you like it in Orca (your printer preset, filament colours, flush settings), save it, then point later builds at it:
+
+```fish
+fish build_stake.fish --dest ./usage/Plaques/NextStake --3mf ./usage/Plaques/NextStake.3mf \
+    --settings-from ./usage/Plaques/PowderSprings.3mf
+```
+
+### Make sure the printer stops for the swap
+
+For a manual swap the **printer** settings need, under *Printer settings → Multimaterial*: **Single extruder multi-material** on, **Manual filament change** on, and under *Machine G-code → Change filament G-code*: `PAUSE` (or `M600` if your printer has that macro). The generator prints a warning if the settings it uses don't have this, because Orca would otherwise send `T1`/`T2` tool commands and not stop for you.
+
 ## Files
 
 | File | Purpose |
@@ -219,6 +290,8 @@ In bash, use `stake="Riverside Stake"` and `--text "$unit|$stake"` in the loop a
 | `requirements.txt` | Python libraries the generator needs |
 | `setup.fish`, `setup.sh` | One-time environment setup scripts |
 | `build_stake.fish`, `build_stake.zsh` | Build every unit in a unit list |
+| `make_3mf.py` | Pack plaques into an OrcaSlicer project with the filament changes set |
+| `orca/q1pro_base.json` | Orca's Q1 Pro printer, process and ABS filament settings used for the project |
 | `units.example.txt` | Sample unit list for building a whole stake |
 | `manuscript_b.py` | Lays out the manuscript text panel |
 | `textgeom.py`, `geomlib.py`, `layouts.py` | Text and SVG geometry helpers |

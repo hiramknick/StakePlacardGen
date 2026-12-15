@@ -8,6 +8,10 @@
 #   --venv PATH       the virtual environment folder itself, e.g. ~/Projects/venv_home/plaque-env
 #   --venv-dir DIR    parent folder of plaque-env    (default: the active environment, else ~)
 #   --stake "NAME"    add NAME as a line under every unit
+#   --3mf FILE        also pack the plaques into an OrcaSlicer project, 2 per plate,
+#                     with the filament changes set (see make_3mf.py --help)
+#   --settings-from PROJECT.3mf   with --3mf: reuse the printer/process/filament settings
+#                     from a project you saved in Orca
 #   -h, --help        show this help
 #
 # Default paths are relative to this script's folder; paths you pass are relative
@@ -28,13 +32,13 @@ if test -n "$idx"
     end
 end
 
-argparse 'h/help' 'u/units=' 'd/dest=' 'venv=' 'venv-dir=' 's/stake=' -- $argv
+argparse 'h/help' 'u/units=' 'd/dest=' 'venv=' 'venv-dir=' 's/stake=' '3mf=' 'settings-from=' -- $argv
 or begin
     echo "Run  fish build_stake.fish --help  for usage."
     exit 1
 end
 if set -q _flag_help
-    sed -n '2,16p' (status filename) | string replace -r '^# ?' ''
+    sed -n '2,20p' (status filename) | string replace -r '^# ?' ''
     exit 0
 end
 
@@ -86,12 +90,15 @@ echo
 
 set -l built 0
 set -l failed
+set -l stls
 for unit in $list
     set -l text $unit
     set -q _flag_stake; and set text "$unit|$_flag_stake"
     echo "Building: $unit"
-    if $python $here/build_sign.py --text "$text" --dest $dest $extra >/dev/null
+    set -l saved ($python $here/build_sign.py --text "$text" --dest $dest $extra | string replace -rf '^saved: ' '')
+    if test $pipestatus[1] -eq 0; and test -n "$saved"
         set built (math $built + 1)
+        set -a stls $saved
     else
         echo "FAILED: $unit"
         set -a failed $unit
@@ -100,6 +107,13 @@ end
 
 echo
 echo "Built $built of "(count $list)" plaques in $dest"
+if set -q _flag_3mf; and test (count $stls) -gt 0
+    echo
+    set -l mk_opts
+    set -q _flag_settings_from; and set mk_opts --settings-from (_abs $_flag_settings_from $PWD)
+    $python $here/make_3mf.py --out (_abs $_flag_3mf $PWD) $mk_opts $stls
+    or set -a failed "(3MF project)"
+end
 if test (count $failed) -gt 0
     echo "Failed:"
     printf '  %s\n' $failed

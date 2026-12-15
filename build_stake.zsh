@@ -8,6 +8,10 @@
 #   --venv PATH       the virtual environment folder itself, e.g. ~/Projects/venv_home/plaque-env
 #   --venv-dir DIR    parent folder of plaque-env    (default: the active environment, else ~)
 #   --stake "NAME"    add NAME as a line under every unit
+#   --3mf FILE        also pack the plaques into an OrcaSlicer project, 2 per plate,
+#                     with the filament changes set (see make_3mf.py --help)
+#   --settings-from PROJECT.3mf   with --3mf: reuse the printer/process/filament settings
+#                     from a project you saved in Orca
 #   -h, --help        show this help
 #
 # Default paths are relative to this script's folder; paths you pass are relative
@@ -24,13 +28,15 @@ venv_dir=$HOME
 venv_dir_given=0
 venv_path=""
 stake=""
+threemf=""
+settings_from=()
 extra=()
 
 _abs() {   # make a path absolute relative to the current folder, expanding ~
     local p=${1/#\~/$HOME}
     [[ $p == /* ]] && print -r -- $p || print -r -- $PWD/${p#./}
 }
-_usage() { sed -n '2,16p' $here/build_stake.zsh | sed -E 's/^# ?//'; }
+_usage() { sed -n '2,20p' $here/build_stake.zsh | sed -E 's/^# ?//'; }
 
 while (( $# )); do
     case $1 in
@@ -42,6 +48,10 @@ while (( $# )); do
         --venv=*)       venv_path=$(_abs ${1#*=}); shift ;;
         --venv-dir)     venv_dir=$(_abs $2); venv_dir_given=1; shift 2 ;;
         --venv-dir=*)   venv_dir=$(_abs ${1#*=}); venv_dir_given=1; shift ;;
+        --settings-from)    settings_from=(--settings-from "$(_abs $2)"); shift 2 ;;
+        --settings-from=*)  settings_from=(--settings-from "$(_abs ${1#*=})"); shift ;;
+        --3mf)          threemf=$(_abs $2); shift 2 ;;
+        --3mf=*)        threemf=$(_abs ${1#*=}); shift ;;
         -s|--stake)     stake=$2; shift 2 ;;
         --stake=*)      stake=${1#*=}; shift ;;
         -h|--help)      _usage; return 0 2>/dev/null || exit 0 ;;
@@ -88,12 +98,14 @@ print
 
 built=0
 failed=()
+stls=()
 for unit in $list; do
     text=$unit
     [[ -n $stake ]] && text="$unit|$stake"
     print "Building: $unit"
-    if $python $here/build_sign.py --text "$text" --dest "$dest" "${extra[@]}" >/dev/null; then
+    if saved=$($python $here/build_sign.py --text "$text" --dest "$dest" "${extra[@]}" | sed -n 's/^saved: //p') && [[ -n $saved ]]; then
         (( built++ )) || true
+        stls+=("$saved")
     else
         print "FAILED: $unit"
         failed+=("$unit")
@@ -102,6 +114,10 @@ done
 
 print
 print "Built $built of ${#list} plaques in $dest"
+if [[ -n $threemf ]] && (( ${#stls} )); then
+    print
+    $python $here/make_3mf.py --out "$threemf" "${settings_from[@]}" "${stls[@]}" || failed+=("(3MF project)")
+fi
 if (( ${#failed} )); then
     print "Failed:"
     printf '  %s\n' "${failed[@]}"
