@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
 # One-time setup: creates a Python virtual environment and installs requirements.txt.
-# Usage:  bash setup.sh            (environment goes in ~/plaque-env)
-#         bash setup.sh ~/my-env   (or choose another location)
+# Usage:  bash setup.sh                       (environment goes in ~/plaque-env)
+#         bash setup.sh --venv-dir ~/envs     (environment goes in ~/envs/plaque-env)
 set -e
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-venv="${1:-$HOME/plaque-env}"
+venv_dir="$HOME"
+
+usage() { echo "Usage: bash setup.sh [--venv-dir DIR]"; echo "  --venv-dir DIR   parent folder for the plaque-env environment (default: ~)"; }
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -d|--venv-dir)  [ -n "$2" ] || { usage; exit 1; }; venv_dir="$2"; shift 2 ;;
+        --venv-dir=*)   venv_dir="${1#*=}"; shift ;;
+        -h|--help)   usage; exit 0 ;;
+        *)           echo "Unknown option: $1"; usage; exit 1 ;;
+    esac
+done
+venv_dir="${venv_dir/#\~/$HOME}"
+venv_dir="${venv_dir%/}"
+if [ ! -d "$venv_dir" ]; then
+    echo "Creating folder $venv_dir ..."
+    mkdir -p "$venv_dir"
+fi
+venv="$venv_dir/plaque-env"
 
 if ! command -v python >/dev/null 2>&1; then
     echo "Python not found. Install it with:  sudo pacman -S --needed python"

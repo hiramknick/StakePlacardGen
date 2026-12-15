@@ -20,10 +20,24 @@ bash setup.sh
 
 The script:
 1. checks that Python is installed (if not: `sudo pacman -S --needed python`),
-2. creates the environment in `~/plaque-env` (pass a different path to use another location, e.g. `fish setup.fish ~/envs/plaque`),
+2. creates the environment as `plaque-env` inside `~`, or inside the folder you give with `--venv-dir`,
 3. upgrades `pip` and runs `pip install -r requirements.txt`.
 
 It's safe to run again. It reuses the existing environment and brings the libraries up to date.
+
+### Choosing where the environment goes: `--venv-dir`
+
+| Option | What it does |
+|---|---|
+| `--venv-dir DIR` (or `-d DIR`) | Parent folder for the environment. It's created as `DIR/plaque-env`; `DIR` is created if it doesn't exist. Default: your home folder, giving `~/plaque-env`. |
+| `--help` (or `-h`) | Show usage. |
+
+```fish
+fish setup.fish --venv-dir ~/envs      # creates ~/envs/plaque-env
+bash setup.sh --venv-dir ~/envs        # same, from bash/zsh
+```
+
+If you use a different folder, activate that environment when you build (see section 2). The script prints the exact `source` command when it finishes.
 
 ### Doing it by hand
 
@@ -42,6 +56,8 @@ sudo pacman -S --needed base-devel cmake
 ```
 
 ## 2. Every time: activate and build
+
+Activate the environment (if you used `--venv-dir`, swap `~` for that folder), then build:
 
 ```fish
 source ~/plaque-env/bin/activate.fish      # bash/zsh: source ~/plaque-env/bin/activate
