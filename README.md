@@ -4,38 +4,38 @@ Builds a print-ready STL of the *Rejoice in Christ* plaque (manuscript lettering
 
 ## 1. One-time setup: Python virtual environment
 
-CachyOS (like other Arch-based systems) blocks `pip` from installing packages system-wide, so the generator runs from its own virtual environment. This keeps all its libraries in one folder and doesn't touch the system Python.
+CachyOS (like other Arch-based systems) blocks `pip` from installing packages system-wide, so the generator runs from its own virtual environment. This keeps all its libraries in one folder and doesn't touch the system Python. The libraries are listed in `requirements.txt`, and a setup script creates the environment and installs them for you.
 
-### fish (CachyOS default shell)
+From inside the `rejoice_plaque` folder:
 
 ```fish
-# Make sure Python is installed (does nothing if it already is)
-sudo pacman -S --needed python
-
-# Create the virtual environment
-python -m venv ~/Projects/StakePlacardGen/plaque-env
-
-# Activate it (note the .fish script)
-source ~/Projects/StakePlacardGen/plaque-env/bin/activate.fish
-
-# Install the libraries the generator needs
-pip install shapely trimesh svgelements manifold3d mapbox_earcut uharfbuzz fonttools numpy
+# fish (CachyOS default shell)
+fish setup.fish
 ```
-
-### bash / zsh
 
 ```bash
-sudo pacman -S --needed python
-python -m venv ~/Projects/StakePlacardGen/plaque-env
-source ~/Projects/StakePlacardGen/plaque-env/bin/activate
-pip install shapely trimesh svgelements manifold3d mapbox_earcut uharfbuzz fonttools numpy
+# bash / zsh
+bash setup.sh
 ```
 
-When the environment is active, your prompt shows `(plaque-env)`.
+The script:
+1. checks that Python is installed (if not: `sudo pacman -S --needed python`),
+2. creates the environment in `~/plaque-env` (pass a different path to use another location, e.g. `fish setup.fish ~/envs/plaque`),
+3. upgrades `pip` and runs `pip install -r requirements.txt`.
 
-### If the `pip install` step fails
+It's safe to run again. It reuses the existing environment and brings the libraries up to date.
 
-An error about compiling or building a wheel means one of the libraries has no ready-made package for your Python version. Install the build tools, then run the `pip install` line again:
+### Doing it by hand
+
+```fish
+python -m venv ~/plaque-env
+source ~/plaque-env/bin/activate.fish      # bash/zsh: source ~/plaque-env/bin/activate
+pip install -r requirements.txt
+```
+
+### If the install fails
+
+An error about compiling or building a wheel means one of the libraries has no ready-made package for your Python version. Install the build tools, then run the setup script again:
 
 ```fish
 sudo pacman -S --needed base-devel cmake
@@ -44,7 +44,7 @@ sudo pacman -S --needed base-devel cmake
 ## 2. Every time: activate and build
 
 ```fish
-source ~/Projects/StakePlacardGen/plaque-env/bin/activate.fish      # bash/zsh: source ~/Projects/StakePlacardGen/plaque-env/bin/activate
+source ~/plaque-env/bin/activate.fish      # bash/zsh: source ~/plaque-env/bin/activate
 cd ~/path/to/rejoice_plaque
 python build_sign.py --text "Your Ward|Your Stake" --dest ~/Documents/Plaques
 ```
@@ -94,6 +94,8 @@ python build_sign.py --text "Sample Ward" --no-cap-highlight --dest ~/Documents/
 | File | Purpose |
 |---|---|
 | `build_sign.py` | The generator (run this) |
+| `requirements.txt` | Python libraries the generator needs |
+| `setup.fish`, `setup.sh` | One-time environment setup scripts |
 | `manuscript_b.py` | Lays out the manuscript text panel |
 | `textgeom.py`, `geomlib.py`, `layouts.py` | Text and SVG geometry helpers |
 | `temple.svg` | Temple artwork |

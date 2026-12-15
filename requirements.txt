@@ -1,0 +1,11 @@
+# Libraries for the Rejoice in Christ plaque generator.
+# Install with:  pip install -r requirements.txt   (or run setup.fish / setup.sh)
+# Minimum versions are the ones the generator was tested with.
+numpy>=2.0
+shapely>=2.0
+trimesh>=4.0
+manifold3d>=3.0
+mapbox_earcut>=1.0
+svgelements>=1.9
+uharfbuzz>=0.40
+fonttools>=4.50
