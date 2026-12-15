@@ -5,7 +5,8 @@
 #
 #   --units FILE      unit list, one per line        (default: ./usage/PowderSprings.txt)
 #   --dest DIR        where to save the STLs         (default: ./usage/Plaques/PowderSprings-Stake)
-#   --venv-dir DIR    parent folder of plaque-env    (default: ~)
+#   --venv PATH       the virtual environment folder itself, e.g. ~/Projects/venv_home/plaque-env
+#   --venv-dir DIR    parent folder of plaque-env    (default: the active environment, else ~)
 #   --stake "NAME"    add NAME as a line under every unit
 #   -h, --help        show this help
 #
@@ -27,13 +28,13 @@ if test -n "$idx"
     end
 end
 
-argparse 'h/help' 'u/units=' 'd/dest=' 'venv-dir=' 's/stake=' -- $argv
+argparse 'h/help' 'u/units=' 'd/dest=' 'venv=' 'venv-dir=' 's/stake=' -- $argv
 or begin
     echo "Run  fish build_stake.fish --help  for usage."
     exit 1
 end
 if set -q _flag_help
-    sed -n '2,15p' (status filename) | string replace -r '^# ?' ''
+    sed -n '2,16p' (status filename) | string replace -r '^# ?' ''
     exit 0
 end
 
@@ -52,10 +53,19 @@ set -l venv_dir $HOME
 set -q _flag_units; and set units (_abs $_flag_units $PWD)
 set -q _flag_dest; and set dest (_abs $_flag_dest $PWD)
 set -q _flag_venv_dir; and set venv_dir (_abs $_flag_venv_dir $PWD)
-set -l python (string trim -r -c / -- $venv_dir)/plaque-env/bin/python
+# which Python: --venv, else --venv-dir, else the active environment, else ~/plaque-env
+set -l venv (string trim -r -c / -- $venv_dir)/plaque-env
+if set -q _flag_venv
+    set venv (string trim -r -c / -- (_abs $_flag_venv $PWD))
+else if not set -q _flag_venv_dir; and set -q VIRTUAL_ENV; and test -x "$VIRTUAL_ENV/bin/python"
+    set venv $VIRTUAL_ENV
+end
+set -l python $venv/bin/python
 
 if not test -x $python
-    echo "No virtual environment at $venv_dir/plaque-env. Run:  fish setup.fish"(set -q _flag_venv_dir; and echo " --venv-dir $venv_dir")
+    echo "No Python environment found at $venv"
+    echo "Either activate your environment first (source PATH/plaque-env/bin/activate.fish),"
+    echo "pass --venv with the environment folder, or create one with:  fish setup.fish"
     exit 1
 end
 if not test -f $units
@@ -69,6 +79,7 @@ if test (count $list) -eq 0
     exit 1
 end
 
+echo "Python: $python"
 echo "Units:  $units  ("(count $list)" units)"
 echo "Output: $dest"
 echo

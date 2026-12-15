@@ -5,7 +5,8 @@
 #
 #   --units FILE      unit list, one per line        (default: ./usage/PowderSprings.txt)
 #   --dest DIR        where to save the STLs         (default: ./usage/Plaques/PowderSprings-Stake)
-#   --venv-dir DIR    parent folder of plaque-env    (default: ~)
+#   --venv PATH       the virtual environment folder itself, e.g. ~/Projects/venv_home/plaque-env
+#   --venv-dir DIR    parent folder of plaque-env    (default: the active environment, else ~)
 #   --stake "NAME"    add NAME as a line under every unit
 #   -h, --help        show this help
 #
@@ -20,6 +21,8 @@ here=${0:A:h}
 units=$here/usage/PowderSprings.txt
 dest=$here/usage/Plaques/PowderSprings-Stake
 venv_dir=$HOME
+venv_dir_given=0
+venv_path=""
 stake=""
 extra=()
 
@@ -27,7 +30,7 @@ _abs() {   # make a path absolute relative to the current folder, expanding ~
     local p=${1/#\~/$HOME}
     [[ $p == /* ]] && print -r -- $p || print -r -- $PWD/${p#./}
 }
-_usage() { sed -n '2,15p' $here/build_stake.zsh | sed -E 's/^# ?//'; }
+_usage() { sed -n '2,16p' $here/build_stake.zsh | sed -E 's/^# ?//'; }
 
 while (( $# )); do
     case $1 in
@@ -35,8 +38,10 @@ while (( $# )); do
         --units=*)      units=$(_abs ${1#*=}); shift ;;
         -d|--dest)      dest=$(_abs $2); shift 2 ;;
         --dest=*)       dest=$(_abs ${1#*=}); shift ;;
-        --venv-dir)     venv_dir=$(_abs $2); shift 2 ;;
-        --venv-dir=*)   venv_dir=$(_abs ${1#*=}); shift ;;
+        --venv)         venv_path=$(_abs $2); shift 2 ;;
+        --venv=*)       venv_path=$(_abs ${1#*=}); shift ;;
+        --venv-dir)     venv_dir=$(_abs $2); venv_dir_given=1; shift 2 ;;
+        --venv-dir=*)   venv_dir=$(_abs ${1#*=}); venv_dir_given=1; shift ;;
         -s|--stake)     stake=$2; shift 2 ;;
         --stake=*)      stake=${1#*=}; shift ;;
         -h|--help)      _usage; return 0 2>/dev/null || exit 0 ;;
@@ -45,9 +50,18 @@ while (( $# )); do
     esac
 done
 
-python=${venv_dir%/}/plaque-env/bin/python
+# which Python: --venv, else --venv-dir, else the active environment, else ~/plaque-env
+venv=${venv_dir%/}/plaque-env
+if [[ -n $venv_path ]]; then
+    venv=${venv_path%/}
+elif (( ! venv_dir_given )) && [[ -n ${VIRTUAL_ENV:-} && -x $VIRTUAL_ENV/bin/python ]]; then
+    venv=$VIRTUAL_ENV
+fi
+python=$venv/bin/python
 if [[ ! -x $python ]]; then
-    print "No virtual environment at ${venv_dir%/}/plaque-env. Run:  bash setup.sh --venv-dir ${venv_dir%/}"
+    print "No Python environment found at $venv"
+    print "Either activate your environment first (source PATH/plaque-env/bin/activate),"
+    print "pass --venv with the environment folder, or create one with:  bash setup.sh"
     exit 1
 fi
 if [[ ! -f $units ]]; then
@@ -67,6 +81,7 @@ if (( ${#list} == 0 )); then
     exit 1
 fi
 
+print "Python: $python"
 print "Units:  $units  (${#list} units)"
 print "Output: $dest"
 print

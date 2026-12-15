@@ -97,7 +97,7 @@ Put the units in a text file, then run a stake script. Each unit becomes its own
 
 ### Quick way: the stake scripts
 
-`build_stake.fish` (fish) and `build_stake.zsh` (zsh) loop over a unit list for you. You don't need to activate the virtual environment first; the scripts use `~/plaque-env` directly.
+`build_stake.fish` (fish) and `build_stake.zsh` (zsh) loop over a unit list for you. They use the environment you name with `--venv`; otherwise the one that is currently active; otherwise `~/plaque-env`. The first line they print shows which Python they picked.
 
 ```fish
 fish build_stake.fish          # fish
@@ -110,7 +110,8 @@ With no options they read `./usage/PowderSprings.txt` and save to `./usage/Plaqu
 |---|---|
 | `--units FILE` (or `-u`) | Unit list to read (default `./usage/PowderSprings.txt`) |
 | `--dest DIR` (or `-d`) | Folder for the STLs, created if missing (default `./usage/Plaques/PowderSprings-Stake`) |
-| `--venv-dir DIR` | Parent folder of `plaque-env`, if you used `--venv-dir` during setup (default `~`) |
+| `--venv PATH` | The virtual environment folder itself, e.g. `~/Projects/venv_home/plaque-env` |
+| `--venv-dir DIR` | Parent folder that contains `plaque-env` (default: the active environment, otherwise `~`) |
 | `--stake "NAME"` (or `-s`) | Add NAME as a line under every unit |
 | `-- …` | Anything after `--` is passed to `build_sign.py` for every plaque |
 | `--help` (or `-h`) | Show usage |
@@ -118,6 +119,9 @@ With no options they read `./usage/PowderSprings.txt` and save to `./usage/Plaqu
 The default paths are relative to the `rejoice_plaque` folder, so the scripts work from anywhere. Paths you pass are relative to the folder you run the command from.
 
 ```fish
+# Use a specific virtual environment
+fish build_stake.fish --venv ~/Projects/venv_home/plaque-env
+
 # Add the stake name under each unit
 fish build_stake.fish --stake "Powder Springs Stake"
 
