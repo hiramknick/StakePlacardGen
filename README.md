@@ -13,10 +13,10 @@ CachyOS (like other Arch-based systems) blocks `pip` from installing packages sy
 sudo pacman -S --needed python
 
 # Create the virtual environment
-python -m venv ~/plaque-env
+python -m venv ~/Projects/StakePlacardGen/plaque-env
 
 # Activate it (note the .fish script)
-source ~/plaque-env/bin/activate.fish
+source ~/Projects/StakePlacardGen/plaque-env/bin/activate.fish
 
 # Install the libraries the generator needs
 pip install shapely trimesh svgelements manifold3d mapbox_earcut uharfbuzz fonttools numpy
@@ -26,8 +26,8 @@ pip install shapely trimesh svgelements manifold3d mapbox_earcut uharfbuzz fontt
 
 ```bash
 sudo pacman -S --needed python
-python -m venv ~/plaque-env
-source ~/plaque-env/bin/activate
+python -m venv ~/Projects/StakePlacardGen/plaque-env
+source ~/Projects/StakePlacardGen/plaque-env/bin/activate
 pip install shapely trimesh svgelements manifold3d mapbox_earcut uharfbuzz fonttools numpy
 ```
 
@@ -44,7 +44,7 @@ sudo pacman -S --needed base-devel cmake
 ## 2. Every time: activate and build
 
 ```fish
-source ~/plaque-env/bin/activate.fish      # bash/zsh: source ~/plaque-env/bin/activate
+source ~/Projects/StakePlacardGen/plaque-env/bin/activate.fish      # bash/zsh: source ~/Projects/StakePlacardGen/plaque-env/bin/activate
 cd ~/path/to/rejoice_plaque
 python build_sign.py --text "Your Ward|Your Stake" --dest ~/Documents/Plaques
 ```
