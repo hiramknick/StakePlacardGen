@@ -91,7 +91,72 @@ python build_sign.py --text "Elders Quorum|Est. 2026" --dest ~/Documents/Plaques
 python build_sign.py --text "Sample Ward" --no-cap-highlight --dest ~/Documents/Plaques
 ```
 
-## 4. Printing
+## 4. Building plaques for every unit in a stake
+
+Put the units in a text file, then loop over it. Each unit becomes its own STL, named after its text.
+
+### The unit list
+
+Copy `units.example.txt` to `units.txt` and edit it, one unit per line:
+
+```text
+# One unit per line. Blank lines and lines starting with # are skipped.
+# Use | to put a unit's text on two lines.
+Riverside 1st Ward
+Riverside 2nd Ward
+Oak Hill Ward
+Maple Creek Branch
+Riverside YSA Ward|Young Single Adults
+```
+
+### fish
+
+```fish
+source ~/plaque-env/bin/activate.fish
+cd ~/path/to/rejoice_plaque
+
+for unit in (string match -rv '^\s*(#|$)' < units.txt)
+    echo "Building: $unit"
+    python build_sign.py --text "$unit" --dest ~/Documents/Plaques/Riverside-Stake
+    or echo "FAILED: $unit"
+end
+```
+
+### bash / zsh
+
+```bash
+source ~/plaque-env/bin/activate
+cd ~/path/to/rejoice_plaque
+
+while IFS= read -r unit || [ -n "$unit" ]; do
+    [[ -z "${unit// }" || "$unit" =~ ^[[:space:]]*# ]] && continue
+    echo "Building: $unit"
+    python build_sign.py --text "$unit" --dest ~/Documents/Plaques/Riverside-Stake \
+        || echo "FAILED: $unit"
+done < units.txt
+```
+
+### Adding the stake name as a second line
+
+Set the stake once and add it to each unit's text with `|`:
+
+```fish
+set stake "Riverside Stake"
+for unit in (string match -rv '^\s*(#|$)' < units.txt)
+    python build_sign.py --text "$unit|$stake" --dest ~/Documents/Plaques/Riverside-Stake
+end
+```
+
+In bash, use `stake="Riverside Stake"` and `--text "$unit|$stake"` in the loop above. Each file is then named like `Riverside 1st Ward - Riverside Stake.stl`.
+
+### Tips
+
+- Any other option works inside the loop too, e.g. add `--no-cap-highlight` or `--width 185` to the `python` line.
+- Each plaque takes a few seconds to build; a stake of 10–12 units finishes in well under a minute.
+- A unit that fails (for example, a typo that breaks the text) prints `FAILED:` and the loop carries on with the rest.
+- Units with a `|` in the list *and* the stake line become three-line plaques; the text shrinks to fit, so keep extra lines short.
+
+## 5. Printing
 
 - **Size:** 195 × 115 × 4 mm. Two fit stacked on a Qidi Q1 Pro (245 mm bed) with room beside them for the purge tower.
 - **Colour changes (0.2 mm layers):**
@@ -112,6 +177,7 @@ python build_sign.py --text "Sample Ward" --no-cap-highlight --dest ~/Documents/
 | `build_sign.py` | The generator (run this) |
 | `requirements.txt` | Python libraries the generator needs |
 | `setup.fish`, `setup.sh` | One-time environment setup scripts |
+| `units.example.txt` | Sample unit list for building a whole stake |
 | `manuscript_b.py` | Lays out the manuscript text panel |
 | `textgeom.py`, `geomlib.py`, `layouts.py` | Text and SVG geometry helpers |
 | `temple.svg` | Temple artwork |
