@@ -93,11 +93,48 @@ python build_sign.py --text "Sample Ward" --no-cap-highlight --dest ~/Documents/
 
 ## 4. Building plaques for every unit in a stake
 
-Put the units in a text file, then loop over it. Each unit becomes its own STL, named after its text.
+Put the units in a text file, then run a stake script. Each unit becomes its own STL, named after its text.
+
+### Quick way: the stake scripts
+
+`build_stake.fish` (fish) and `build_stake.zsh` (zsh) loop over a unit list for you. You don't need to activate the virtual environment first; the scripts use `~/plaque-env` directly.
+
+```fish
+fish build_stake.fish          # fish
+zsh build_stake.zsh            # zsh
+```
+
+With no options they read `./usage/PowderSprings.txt` and save to `./usage/Plaques/PowderSprings-Stake/`, both inside the `rejoice_plaque` folder. Create `usage/PowderSprings.txt` with one unit per line (see the unit list format below).
+
+| Option | What it does |
+|---|---|
+| `--units FILE` (or `-u`) | Unit list to read (default `./usage/PowderSprings.txt`) |
+| `--dest DIR` (or `-d`) | Folder for the STLs, created if missing (default `./usage/Plaques/PowderSprings-Stake`) |
+| `--venv-dir DIR` | Parent folder of `plaque-env`, if you used `--venv-dir` during setup (default `~`) |
+| `--stake "NAME"` (or `-s`) | Add NAME as a line under every unit |
+| `-- …` | Anything after `--` is passed to `build_sign.py` for every plaque |
+| `--help` (or `-h`) | Show usage |
+
+The default paths are relative to the `rejoice_plaque` folder, so the scripts work from anywhere. Paths you pass are relative to the folder you run the command from.
+
+```fish
+# Add the stake name under each unit
+fish build_stake.fish --stake "Powder Springs Stake"
+
+# Another stake's list and output folder
+fish build_stake.fish --units ./usage/Marietta.txt --dest ./usage/Plaques/Marietta-Stake
+
+# Pass build options through to every plaque
+zsh build_stake.zsh -- --no-cap-highlight --width 185
+```
+
+The script prints `Building: …` for each unit and a summary at the end. A unit that fails prints `FAILED: …`, the rest still build, and the failures are listed again at the end (the script then exits with an error code).
+
+### Doing the loop by hand
 
 ### The unit list
 
-Copy `units.example.txt` to `units.txt` and edit it, one unit per line:
+One unit per line (`units.example.txt` is a sample to copy):
 
 ```text
 # One unit per line. Blank lines and lines starting with # are skipped.
@@ -177,6 +214,7 @@ In bash, use `stake="Riverside Stake"` and `--text "$unit|$stake"` in the loop a
 | `build_sign.py` | The generator (run this) |
 | `requirements.txt` | Python libraries the generator needs |
 | `setup.fish`, `setup.sh` | One-time environment setup scripts |
+| `build_stake.fish`, `build_stake.zsh` | Build every unit in a unit list |
 | `units.example.txt` | Sample unit list for building a whole stake |
 | `manuscript_b.py` | Lays out the manuscript text panel |
 | `textgeom.py`, `geomlib.py`, `layouts.py` | Text and SVG geometry helpers |
