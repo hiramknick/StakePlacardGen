@@ -1,0 +1,15 @@
+
+## My Script: /home/hiramknick/Downloads/rejoice_plaque/fonts /home/hiramknick/Downloads/rejoice_plaque/geomlib.py /home/hiramknick/Downloads/rejoice_plaque/layouts.py /home/hiramknick/Downloads/rejoice_plaque/manuscript_b.py /home/hiramknick/Downloads/rejoice_plaque/temple.svg /home/hiramknick/Downloads/rejoice_plaque/build_sign.py /home/hiramknick/Downloads/rejoice_plaque/textgeom.py /home/hiramknick/Downloads/rejoice_plaque/requirements.txt /home/hiramknick/Downloads/rejoice_plaque/setup.fish /home/hiramknick/Downloads/rejoice_plaque/setup.sh /home/hiramknick/Downloads/rejoice_plaque/units.example.txt /home/hiramknick/Downloads/rejoice_plaque/build_stake.fish /home/hiramknick/Downloads/rejoice_plaque/build_stake.zsh /home/hiramknick/Downloads/rejoice_plaque/README.md
+
+# One unit per line. Blank lines and lines starting with # are skipped.
+# Use | to put a unit's text on two lines.
+Powder Springs Stake
+Buchanan Ward|Powder Springs Stake
+Cedartown Branch|Powder Springs Stake
+Rama Cunningham|Powder Springs Stake
+Dallas Ward|Powder Springs Stake
+Hiram Ward|Powder Springs Stake
+Macland Ward|Powder Springs Stake
+Marietta Ward|Powder Springs Stake
+Stilesboro Ward|Powder Springs Stake
+Villa Rica Ward|Powder Springs Stake
